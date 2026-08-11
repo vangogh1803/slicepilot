@@ -26,3 +26,20 @@ Kubernetes load balancing, Monolithic RL). The UPTCB (Module 1) and UPVSB
 pip install -r requirements.txt
 python scripts/validate_configs.py      # must print RESULT: PASS
 python scripts/make_sample_dataset.py   # writes 5 CSVs into data/generated/
+```
+## git clone to google colab:
+!git clone !git clone https://github.com/<you>/slicepilot.git
+%cd slicepilot
+!pip install -q PuLP==2.8.0
+
+import sys
+sys.path.insert(0, '/content/slicepilot')
+%cd slicepilot
+!pip install -q PuLP==2.8.0
+
+import sys
+sys.path.insert(0, '/content/slicepilot')
+
+
+!python -m pytest
+!python scripts/train_marl.py --episodes 50000 --out results/marl_full
