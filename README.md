@@ -28,7 +28,7 @@ python scripts/validate_configs.py      # must print RESULT: PASS
 python scripts/make_sample_dataset.py   # writes 5 CSVs into data/generated/
 ```
 ## git clone to google colab:
-!git clone !git clone https://github.com/<you>/slicepilot.git
+!git clone https://github.com/vangogh1803/slicepilot.git
 
 %cd slicepilot
 
