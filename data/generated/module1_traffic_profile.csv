@@ -1,0 +1,4 @@
+Slice,Avg Packet Size,Packet Rate,Avg Inter-arrival
+eMBB,1200,200.0,0.005
+URLLC,150,40.0,0.025
+mMTC,100,5.0,0.2

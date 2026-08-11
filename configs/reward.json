@@ -1,0 +1,36 @@
+{
+  "_meta": {"paper": "SlicePilot Eqs. (9)-(12) and Section V-A 'Training and RL Configurations'."},
+
+  "r1_constraint_violation": {
+    "delta1": -100.0,
+    "_source": "paper",
+    "_formula": "r1 = delta1 if a_t violates the Eq.(2)/(3) capacity constraints, else 0"
+  },
+
+  "r2_cost_efficiency": {
+    "delta2": {"edge": 1.0, "distributed": 2.0, "central": 4.0},
+    "_source": "paper (delta2 = [1, 2, 4])",
+    "_ordering_source": "assumption",
+    "_ordering_note": "A27: entries unlabelled in the paper. [edge, distributed, central] inferred because r2 must reward cost-efficiency and central is cheapest.",
+    "award_on_violation": true,
+    "_award_source": "assumption",
+    "_award_note": "A30: Eqs.(10) and (12) are unconditional, so r2 is awarded even when r1 fires. Set false for ablation.",
+    "_formula": "r2 = delta2 . I(a_t)"
+  },
+
+  "r3_sla": {
+    "delta3": {"eMBB": 15.0, "URLLC": 20.0, "mMTC": 10.0},
+    "_source": "paper",
+    "_formula": "r3 = delta3 at the terminal VNF of a slice if all ACTIVE SLA constraints hold, else 0"
+  },
+
+  "total": {"_formula": "R_t = r1 + r2 + r3", "_source": "paper (Eq. 12)"},
+
+  "invalid_action_handling": {
+    "mode": "penalize_and_stay",
+    "max_retries": 5,
+    "release_on_reject": true,
+    "_source": "assumption",
+    "_note": "A20/A33: the VNF is not placed and the state is unchanged; after max_retries consecutive invalid actions the slice is rejected and its already-allocated VNFs are released."
+  }
+}

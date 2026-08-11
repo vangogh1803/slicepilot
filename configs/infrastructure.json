@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "paper": "SlicePilot (arXiv:2509.18545v2), Section V-A 'Infrastructure Configurations'",
+    "note": "Fields tagged _source='paper' are verbatim. Fields tagged _source='assumption' are listed in docs/ASSUMPTIONS.md."
+  },
+  "num_clouds": 3,
+  "nodes": [
+    {
+      "id": "edge", "index": 0, "type": "edge",
+      "cpu_cores": 16, "memory_gib": 16,
+      "cost_per_unit_hour": 0.010,
+      "external_dn_latency_ms": 5.0,
+      "_source": "paper"
+    },
+    {
+      "id": "distributed", "index": 1, "type": "distributed",
+      "cpu_cores": 32, "memory_gib": 32,
+      "cost_per_unit_hour": 0.005,
+      "external_dn_latency_ms": 7.5,
+      "_source": "paper"
+    },
+    {
+      "id": "central", "index": 2, "type": "central",
+      "cpu_cores": 64, "memory_gib": 64,
+      "cost_per_unit_hour": 0.001,
+      "external_dn_latency_ms": 10.0,
+      "_source": "paper"
+    }
+  ],
+  "vm_flavors": [
+    {"cpu_cores": 1, "memory_gib": 1, "_source": "paper"},
+    {"cpu_cores": 2, "memory_gib": 2, "_source": "paper"},
+    {"cpu_cores": 4, "memory_gib": 4, "_source": "paper"}
+  ],
+  "flavor_quantization": {
+    "enabled": false,
+    "_source": "assumption",
+    "_note": "A5/A19: Paper lists VM flavors but Eqs. (2)/(3) use raw fractional VNF demands (e.g. 0.15 cores). We do NOT quantize by default. Flag kept for a later ablation."
+  },
+  "inter_cloud_latency_ms": {
+    "distribution": "normal",
+    "intra_cloud_latency_ms": 0.0,
+    "_intra_source": "assumption",
+    "_intra_note": "A2: paper says collocated VNFs experience 'negligible' link latency.",
+    "pairs": [
+      {"from": "edge", "to": "distributed", "mean": 0.5,  "std": 0.1,   "_source": "paper"},
+      {"from": "distributed", "to": "central", "mean": 20.0, "std": 1.0, "_source": "paper"},
+      {"from": "edge", "to": "central", "mean": 20.5, "std": 1.005, "_source": "assumption",
+       "_note": "A1: not given by the paper. Sum of the two hops of the linear edge-distributed-central chain; std = sqrt(0.1^2 + 1.0^2) = 1.005."}
+    ],
+    "clip_at_zero": true
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "_meta": {
+    "paper": "SlicePilot Section V-A 'Slice Configurations' (OAI default resource demands) + Section III-B / Fig. 5 (Module 2).",
+    "note": "The paper labels demands r0,r1,r3,r4,r5,r6,r7 (index r2 is unused in the paper)."
+  },
+
+  "vnfs": [
+    {"id": "NRF", "paper_symbol": "r0", "plane": "control", "cpu_cores": 0.15, "memory_gib": 0.128, "_source": "paper"},
+    {"id": "UUA", "paper_symbol": "r1", "plane": "control", "cpu_cores": 0.65, "memory_gib": 0.896, "_source": "paper",
+     "_note": "UDR/UDM/AUSF bundled as one VNF, exactly as in the paper."},
+    {"id": "AMF", "paper_symbol": "r3", "plane": "control", "cpu_cores": 0.25, "memory_gib": 0.256, "_source": "paper"},
+    {"id": "SMF", "paper_symbol": "r4", "plane": "control", "cpu_cores": 0.25, "memory_gib": 0.256, "_source": "paper"},
+    {"id": "UPF", "paper_symbol": "r5", "plane": "user",    "cpu_cores": 0.50, "memory_gib": 0.512, "_source": "paper"},
+    {"id": "CU",  "paper_symbol": "r6", "plane": "user",    "cpu_cores": 0.50, "memory_gib": 0.512, "_source": "paper"},
+    {"id": "DU",  "paper_symbol": "r7", "plane": "user",    "cpu_cores": 3.00, "memory_gib": 2.000, "_source": "paper"}
+  ],
+
+  "user_plane_chain": {
+    "order": ["DU", "CU", "UPF"],
+    "terminates_at_dn": true,
+    "_source": "assumption",
+    "_note": "A3: Figs. 2-3 show DU -F1-> CU -N3-> UPF -N6-> DN. Eq.(4) sums D_link over consecutive user-plane VNFs; we additionally add the UPF-dependent DN latency (5/7.5/10 ms) because D_z is defined as the delay 'before reaching the application servers'."
+  },
+
+  "placement_order": {
+    "order": ["DU", "CU", "UPF", "AMF", "SMF", "NRF", "UUA"],
+    "_source": "assumption",
+    "_note": "A4: paper says 'VNFs are placed one at a time' but gives no order. User-plane VNFs first (they carry the latency constraint), then control plane."
+  },
+
+  "links": {
+    "_source": "assumption",
+    "_note": "Paper defines G=(V,L) but only uses L through Eq.(4). Recorded as a reference topology for FUTURE graph-based extensions; NOT used by the baseline reproduction.",
+    "edges": [["DU","CU"],["CU","UPF"],["UPF","SMF"],["AMF","SMF"],["CU","AMF"],
+              ["AMF","NRF"],["SMF","NRF"],["UPF","NRF"],["AMF","UUA"],["SMF","UUA"],["UUA","NRF"]]
+  },
+
+  "resource_profile": {
+    "_meta": "MODULE 2 (UPVSB). Output schema: Slice | Users | DU_CPU | CU_CPU | UPF_CPU | DU_RAM | CU_RAM | UPF_RAM",
+
+    "profiled_vnfs": ["DU", "CU", "UPF"],
+    "_profiled_source": "paper (Fig. 5 profiles only the user-plane VNFs)",
+    "_profiled_note": "NRF, UUA, AMF, SMF are never profiled in the paper; they always use the OAI defaults above.",
+
+    "user_levels": [10, 50, 100, 200],
+    "_user_levels_source": "paper (Fig. 5 x-axis 'Active Connections')",
+
+    "cpu_unit": "percent",
+    "_cpu_unit_source": "paper (Fig. 5 y-axis is 'CPU Utilization (%)')",
+    "ram_unit": "gib",
+    "_ram_unit_source": "assumption",
+    "_ram_unit_note": "A22: the paper reports NO RAM values anywhere.",
+    "cpu_unit_in_csv": "percent",
+    "ram_unit_in_csv": "mb",
+    "cpu_pct_reference": "vnf_quota",
+    "mb_to_gib_divisor": 1024,
+
+    "_cpu_ref_source": "assumption",
+    "_cpu_ref_note": "A23: used ONLY to convert percent -> cores. 'vnf_quota': cores = pct/100 * OAI default cores. Alternatives: 'one_core', 'host'. NOT used by the Fig. 8 reproduction.",
+    "host_cores": 24,
+    "_host_cores_source": "paper (Section IV: AMD EPYC 7352 24-core)",
+
+    "paper_fig5_cpu_pct": {
+      "eMBB":  {"50":  {"DU": 11.01, "CU": 9.18,  "UPF": 14.15},
+                "200": {"DU": 31.67, "CU": 31.04, "UPF": 41.48}},
+      "URLLC": {"200": {"DU": 2.93,  "CU": 1.19,  "UPF": 2.71}},
+      "mMTC":  {"200": {"DU": 2.77,  "CU": 1.82,  "UPF": 2.82}}
+    },
+    "_fig5_source": "paper (Section III-B text, quoted verbatim)",
+
+    "low_load_anchor_pct": {
+      "URLLC": {"users": 10, "value": 1.0, "_source": "assumption",
+                "_note": "A25: no statement for URLLC at 10 connections. 1.0% assumed as a second fit anchor; URLLC@200 is <3% so the curve is nearly flat either way."},
+      "mMTC":  {"users": 10, "value": 1.0, "_source": "paper_bound",
+                "_note": "Paper: 'Even at the lowest tested load of 10 connections, all user plane VNFs maintain utilization below 1.5%'. 1.0% is our point estimate of that bound."}
+    },
+    "_anchor_note": "eMBB needs NO assumed anchor: the paper supplies two real points (50 and 200).",
+
+    "interpolation": {
+      "method": "power_law",
+      "_formula": "log(cpu_pct) = a + b*log(users), fitted through the extreme anchors of each (slice, vnf)",
+      "_source": "assumption",
+      "_note": "A24: log-LINEAR interpolation was rejected because extrapolating eMBB down to 10 connections yields NEGATIVE utilization. A power law stays positive and monotone.",
+      "clip_min_pct": 0.05,
+      "clip_max_pct": 100.0
+    },
+
+    "ram_synthesis": {
+      "_formula": "ram_gib = quota_gib * (idle_frac + (peak_frac - idle_frac) * load_index),  load_index = cpu_pct / max(cpu_pct for that VNF over the whole table)",
+      "_source": "assumption",
+      "_note": "A22: bounded above by the provisioned quota, so the lookup table can never violate constraint (3).",
+      "idle_frac": 0.35,
+      "peak_frac": 0.85
+    },
+
+    "output_schema": {
+      "columns": ["Slice", "Users", "DU_CPU", "CU_CPU", "UPF_CPU", "DU_RAM", "CU_RAM", "UPF_RAM"],
+      "units": {"*_CPU": "percent", "*_RAM": "GiB"},
+      "key": ["Slice", "Users"],
+      "_key_note": "A26: DEVIATION. The paper keys the lookup table on (slice type, service type, #sessions); service_type is dropped by project decision."
+    }
+  }
+}

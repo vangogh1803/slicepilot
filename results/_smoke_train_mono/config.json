@@ -1,0 +1,723 @@
+{
+  "infrastructure": {
+    "_meta": {
+      "paper": "SlicePilot (arXiv:2509.18545v2), Section V-A 'Infrastructure Configurations'",
+      "note": "Fields tagged _source='paper' are verbatim. Fields tagged _source='assumption' are listed in docs/ASSUMPTIONS.md."
+    },
+    "num_clouds": 3,
+    "nodes": [
+      {
+        "id": "edge",
+        "index": 0,
+        "type": "edge",
+        "cpu_cores": 16,
+        "memory_gib": 16,
+        "cost_per_unit_hour": 0.01,
+        "external_dn_latency_ms": 5.0,
+        "_source": "paper"
+      },
+      {
+        "id": "distributed",
+        "index": 1,
+        "type": "distributed",
+        "cpu_cores": 32,
+        "memory_gib": 32,
+        "cost_per_unit_hour": 0.005,
+        "external_dn_latency_ms": 7.5,
+        "_source": "paper"
+      },
+      {
+        "id": "central",
+        "index": 2,
+        "type": "central",
+        "cpu_cores": 64,
+        "memory_gib": 64,
+        "cost_per_unit_hour": 0.001,
+        "external_dn_latency_ms": 10.0,
+        "_source": "paper"
+      }
+    ],
+    "vm_flavors": [
+      {
+        "cpu_cores": 1,
+        "memory_gib": 1,
+        "_source": "paper"
+      },
+      {
+        "cpu_cores": 2,
+        "memory_gib": 2,
+        "_source": "paper"
+      },
+      {
+        "cpu_cores": 4,
+        "memory_gib": 4,
+        "_source": "paper"
+      }
+    ],
+    "flavor_quantization": {
+      "enabled": false,
+      "_source": "assumption",
+      "_note": "A5/A19: Paper lists VM flavors but Eqs. (2)/(3) use raw fractional VNF demands (e.g. 0.15 cores). We do NOT quantize by default. Flag kept for a later ablation."
+    },
+    "inter_cloud_latency_ms": {
+      "distribution": "normal",
+      "intra_cloud_latency_ms": 0.0,
+      "_intra_source": "assumption",
+      "_intra_note": "A2: paper says collocated VNFs experience 'negligible' link latency.",
+      "pairs": [
+        {
+          "from": "edge",
+          "to": "distributed",
+          "mean": 0.5,
+          "std": 0.1,
+          "_source": "paper"
+        },
+        {
+          "from": "distributed",
+          "to": "central",
+          "mean": 20.0,
+          "std": 1.0,
+          "_source": "paper"
+        },
+        {
+          "from": "edge",
+          "to": "central",
+          "mean": 20.5,
+          "std": 1.005,
+          "_source": "assumption",
+          "_note": "A1: not given by the paper. Sum of the two hops of the linear edge-distributed-central chain; std = sqrt(0.1^2 + 1.0^2) = 1.005."
+        }
+      ],
+      "clip_at_zero": true
+    }
+  },
+  "vnfs": {
+    "_meta": {
+      "paper": "SlicePilot Section V-A 'Slice Configurations' (OAI default resource demands) + Section III-B / Fig. 5 (Module 2).",
+      "note": "The paper labels demands r0,r1,r3,r4,r5,r6,r7 (index r2 is unused in the paper)."
+    },
+    "vnfs": [
+      {
+        "id": "NRF",
+        "paper_symbol": "r0",
+        "plane": "control",
+        "cpu_cores": 0.15,
+        "memory_gib": 0.128,
+        "_source": "paper"
+      },
+      {
+        "id": "UUA",
+        "paper_symbol": "r1",
+        "plane": "control",
+        "cpu_cores": 0.65,
+        "memory_gib": 0.896,
+        "_source": "paper",
+        "_note": "UDR/UDM/AUSF bundled as one VNF, exactly as in the paper."
+      },
+      {
+        "id": "AMF",
+        "paper_symbol": "r3",
+        "plane": "control",
+        "cpu_cores": 0.25,
+        "memory_gib": 0.256,
+        "_source": "paper"
+      },
+      {
+        "id": "SMF",
+        "paper_symbol": "r4",
+        "plane": "control",
+        "cpu_cores": 0.25,
+        "memory_gib": 0.256,
+        "_source": "paper"
+      },
+      {
+        "id": "UPF",
+        "paper_symbol": "r5",
+        "plane": "user",
+        "cpu_cores": 0.5,
+        "memory_gib": 0.512,
+        "_source": "paper"
+      },
+      {
+        "id": "CU",
+        "paper_symbol": "r6",
+        "plane": "user",
+        "cpu_cores": 0.5,
+        "memory_gib": 0.512,
+        "_source": "paper"
+      },
+      {
+        "id": "DU",
+        "paper_symbol": "r7",
+        "plane": "user",
+        "cpu_cores": 3.0,
+        "memory_gib": 2.0,
+        "_source": "paper"
+      }
+    ],
+    "user_plane_chain": {
+      "order": [
+        "DU",
+        "CU",
+        "UPF"
+      ],
+      "terminates_at_dn": true,
+      "_source": "assumption",
+      "_note": "A3: Figs. 2-3 show DU -F1-> CU -N3-> UPF -N6-> DN. Eq.(4) sums D_link over consecutive user-plane VNFs; we additionally add the UPF-dependent DN latency (5/7.5/10 ms) because D_z is defined as the delay 'before reaching the application servers'."
+    },
+    "placement_order": {
+      "order": [
+        "DU",
+        "CU",
+        "UPF",
+        "AMF",
+        "SMF",
+        "NRF",
+        "UUA"
+      ],
+      "_source": "assumption",
+      "_note": "A4: paper says 'VNFs are placed one at a time' but gives no order. User-plane VNFs first (they carry the latency constraint), then control plane."
+    },
+    "links": {
+      "_source": "assumption",
+      "_note": "Paper defines G=(V,L) but only uses L through Eq.(4). Recorded as a reference topology for FUTURE graph-based extensions; NOT used by the baseline reproduction.",
+      "edges": [
+        [
+          "DU",
+          "CU"
+        ],
+        [
+          "CU",
+          "UPF"
+        ],
+        [
+          "UPF",
+          "SMF"
+        ],
+        [
+          "AMF",
+          "SMF"
+        ],
+        [
+          "CU",
+          "AMF"
+        ],
+        [
+          "AMF",
+          "NRF"
+        ],
+        [
+          "SMF",
+          "NRF"
+        ],
+        [
+          "UPF",
+          "NRF"
+        ],
+        [
+          "AMF",
+          "UUA"
+        ],
+        [
+          "SMF",
+          "UUA"
+        ],
+        [
+          "UUA",
+          "NRF"
+        ]
+      ]
+    },
+    "resource_profile": {
+      "_meta": "MODULE 2 (UPVSB). Output schema: Slice | Users | DU_CPU | CU_CPU | UPF_CPU | DU_RAM | CU_RAM | UPF_RAM",
+      "profiled_vnfs": [
+        "DU",
+        "CU",
+        "UPF"
+      ],
+      "_profiled_source": "paper (Fig. 5 profiles only the user-plane VNFs)",
+      "_profiled_note": "NRF, UUA, AMF, SMF are never profiled in the paper; they always use the OAI defaults above.",
+      "user_levels": [
+        10,
+        50,
+        100,
+        200
+      ],
+      "_user_levels_source": "paper (Fig. 5 x-axis 'Active Connections')",
+      "cpu_unit": "percent",
+      "_cpu_unit_source": "paper (Fig. 5 y-axis is 'CPU Utilization (%)')",
+      "ram_unit": "gib",
+      "_ram_unit_source": "assumption",
+      "_ram_unit_note": "A22: the paper reports NO RAM values anywhere.",
+      "cpu_unit_in_csv": "percent",
+      "ram_unit_in_csv": "mb",
+      "cpu_pct_reference": "vnf_quota",
+      "mb_to_gib_divisor": 1024,
+      "_cpu_ref_source": "assumption",
+      "_cpu_ref_note": "A23: used ONLY to convert percent -> cores. 'vnf_quota': cores = pct/100 * OAI default cores. Alternatives: 'one_core', 'host'. NOT used by the Fig. 8 reproduction.",
+      "host_cores": 24,
+      "_host_cores_source": "paper (Section IV: AMD EPYC 7352 24-core)",
+      "paper_fig5_cpu_pct": {
+        "eMBB": {
+          "50": {
+            "DU": 11.01,
+            "CU": 9.18,
+            "UPF": 14.15
+          },
+          "200": {
+            "DU": 31.67,
+            "CU": 31.04,
+            "UPF": 41.48
+          }
+        },
+        "URLLC": {
+          "200": {
+            "DU": 2.93,
+            "CU": 1.19,
+            "UPF": 2.71
+          }
+        },
+        "mMTC": {
+          "200": {
+            "DU": 2.77,
+            "CU": 1.82,
+            "UPF": 2.82
+          }
+        }
+      },
+      "_fig5_source": "paper (Section III-B text, quoted verbatim)",
+      "low_load_anchor_pct": {
+        "URLLC": {
+          "users": 10,
+          "value": 1.0,
+          "_source": "assumption",
+          "_note": "A25: no statement for URLLC at 10 connections. 1.0% assumed as a second fit anchor; URLLC@200 is <3% so the curve is nearly flat either way."
+        },
+        "mMTC": {
+          "users": 10,
+          "value": 1.0,
+          "_source": "paper_bound",
+          "_note": "Paper: 'Even at the lowest tested load of 10 connections, all user plane VNFs maintain utilization below 1.5%'. 1.0% is our point estimate of that bound."
+        }
+      },
+      "_anchor_note": "eMBB needs NO assumed anchor: the paper supplies two real points (50 and 200).",
+      "interpolation": {
+        "method": "power_law",
+        "_formula": "log(cpu_pct) = a + b*log(users), fitted through the extreme anchors of each (slice, vnf)",
+        "_source": "assumption",
+        "_note": "A24: log-LINEAR interpolation was rejected because extrapolating eMBB down to 10 connections yields NEGATIVE utilization. A power law stays positive and monotone.",
+        "clip_min_pct": 0.05,
+        "clip_max_pct": 100.0
+      },
+      "ram_synthesis": {
+        "_formula": "ram_gib = quota_gib * (idle_frac + (peak_frac - idle_frac) * load_index),  load_index = cpu_pct / max(cpu_pct for that VNF over the whole table)",
+        "_source": "assumption",
+        "_note": "A22: bounded above by the provisioned quota, so the lookup table can never violate constraint (3).",
+        "idle_frac": 0.35,
+        "peak_frac": 0.85
+      },
+      "output_schema": {
+        "columns": [
+          "Slice",
+          "Users",
+          "DU_CPU",
+          "CU_CPU",
+          "UPF_CPU",
+          "DU_RAM",
+          "CU_RAM",
+          "UPF_RAM"
+        ],
+        "units": {
+          "*_CPU": "percent",
+          "*_RAM": "GiB"
+        },
+        "key": [
+          "Slice",
+          "Users"
+        ],
+        "_key_note": "A26: DEVIATION. The paper keys the lookup table on (slice type, service type, #sessions); service_type is dropped by project decision."
+      }
+    }
+  },
+  "slices": {
+    "_meta": {
+      "paper": "SlicePilot Section V-A 'Slice Configurations' + Section V-C (multinomial sampling) + Section III-A / Fig. 4 (Module 1).",
+      "module1_note": "The 'traffic_profile' blocks are the MODULE 1 (UPTCB) parameters. The paper reports NO numeric values for these quantities (Fig. 4 is a time-series plot only). All values are SYNTHETIC and chosen to lie inside the Fig. 4 axis ranges."
+    },
+    "slice_types": [
+      {
+        "id": "eMBB",
+        "latency_budget_ms": 20.0,
+        "_latency_source": "paper (D_eMBB < 20 ms)",
+        "arrival_probability": 0.3,
+        "_prob_source": "paper",
+        "vnfs": [
+          "NRF",
+          "UUA",
+          "AMF",
+          "SMF",
+          "UPF",
+          "CU",
+          "DU"
+        ],
+        "_vnfs_source": "paper",
+        "active_constraints": {
+          "user_plane_latency_eq4": true,
+          "consolidation_eq5": false
+        },
+        "_constraints_source": "assumption",
+        "_constraints_note": "A5",
+        "example_service_types": [
+          "video_streaming",
+          "social_media",
+          "video_conferencing"
+        ],
+        "_service_source": "paper (Section IV application list)",
+        "traffic_profile": {
+          "avg_packet_size_bytes": 1200,
+          "packet_rate_pps": 200.0,
+          "avg_inter_arrival_s": 0.005,
+          "_source": "assumption",
+          "_note": "A21: Fig. 4 eMBB packet-rate axis 0-500 pps (bursty), IAT axis 0-2.5 s. Near-MTU packets for video streaming. avg_inter_arrival_s == 1/packet_rate_pps (enforced by validator)."
+        }
+      },
+      {
+        "id": "URLLC",
+        "latency_budget_ms": 10.0,
+        "_latency_source": "paper (D_URLLC < 10 ms)",
+        "arrival_probability": 0.2,
+        "_prob_source": "paper",
+        "vnfs": [
+          "NRF",
+          "UUA",
+          "AMF",
+          "SMF",
+          "UPF",
+          "CU",
+          "DU"
+        ],
+        "_vnfs_source": "paper",
+        "active_constraints": {
+          "user_plane_latency_eq4": true,
+          "consolidation_eq5": false
+        },
+        "_constraints_source": "assumption",
+        "_constraints_note": "A5",
+        "example_service_types": [
+          "online_gaming",
+          "voip",
+          "web_browsing",
+          "ar_vr"
+        ],
+        "_service_source": "paper (Section IV application list)",
+        "traffic_profile": {
+          "avg_packet_size_bytes": 150,
+          "packet_rate_pps": 40.0,
+          "avg_inter_arrival_s": 0.025,
+          "_source": "assumption",
+          "_note": "A21: CROSS-VALIDATED against Fig. 4 - the URLLC rate trace sits in 20-80 pps and the IAT trace hovers at ~0.02-0.03 s; 1/40 = 0.025 s reproduces both simultaneously. Paper: 'smaller payloads and shorter inter-arrival times'."
+        }
+      },
+      {
+        "id": "mMTC",
+        "latency_budget_ms": 50.0,
+        "_latency_source": "paper (D_mMTC < 50 ms)",
+        "arrival_probability": 0.5,
+        "_prob_source": "paper",
+        "vnfs": [
+          "NRF",
+          "UUA",
+          "AMF",
+          "SMF",
+          "UPF",
+          "CU",
+          "DU"
+        ],
+        "_vnfs_source": "paper",
+        "active_constraints": {
+          "user_plane_latency_eq4": false,
+          "consolidation_eq5": true
+        },
+        "_constraints_source": "assumption",
+        "_constraints_note": "A5: paper says consolidation is 'particularly beneficial for slices that generate high volumes of signaling traffic' -> mMTC (massive IoT). CHANGE HERE if a different mapping is desired.",
+        "example_service_types": [
+          "iot_sensor"
+        ],
+        "_service_source": "paper (Section IV: 'mMTC focused on IoT traffic')",
+        "traffic_profile": {
+          "avg_packet_size_bytes": 100,
+          "packet_rate_pps": 5.0,
+          "avg_inter_arrival_s": 0.2,
+          "_source": "assumption",
+          "_note": "A21: Paper: 'infrequent transmissions, small payload sizes, and low sustained load'. Fig. 4 mMTC IAT axis extends to 7 s while the rate trace is near zero except for rare spikes -> low mean rate."
+        }
+      }
+    ],
+    "module1_schema": {
+      "columns": [
+        "Slice",
+        "Avg Packet Size",
+        "Packet Rate",
+        "Avg Inter-arrival"
+      ],
+      "units": {
+        "Avg Packet Size": "bytes",
+        "Packet Rate": "packets/s",
+        "Avg Inter-arrival": "s"
+      },
+      "aggregation": "per slice type; uplink and downlink COMBINED; all applications COMBINED",
+      "_aggregation_note": "A21/A5-flag: Fig. 4 separates UL/DL and the paper lists many applications per slice. This schema aggregates both away, as requested.",
+      "consistency_rule": "avg_inter_arrival_s == 1 / packet_rate_pps",
+      "consistency_tolerance": 0.05
+    }
+  },
+  "simulation": {
+    "_meta": {
+      "paper": "SlicePilot Section V-C 'Experimental Results'."
+    },
+    "scenarios": [
+      {
+        "name": "load_25pct",
+        "num_slices": 5,
+        "_source": "paper"
+      },
+      {
+        "name": "load_50pct",
+        "num_slices": 10,
+        "_source": "paper"
+      },
+      {
+        "name": "load_75pct",
+        "num_slices": 15,
+        "_source": "paper"
+      }
+    ],
+    "num_trials": 200,
+    "_num_trials_source": "assumption",
+    "_num_trials_note": "A13: paper says 'each scenario is executed multiple times' but gives no count. 200 chosen so the SLA-violation metric can resolve 0.1% granularity.",
+    "slice_type_sampling": {
+      "distribution": "multinomial",
+      "probabilities": {
+        "URLLC": 0.2,
+        "eMBB": 0.3,
+        "mMTC": 0.5
+      },
+      "_source": "paper"
+    },
+    "arrival_process": {
+      "mode": "sequential",
+      "inter_arrival_time_s": 1.0,
+      "_source": "assumption",
+      "_note": "A28: paper only says sub-problems are solved 'based on slice request arrival times, i.e., the first slice request is processed first'. Timestamps are cosmetic; only the ORDER matters."
+    },
+    "release_resources": false,
+    "_release_source": "assumption",
+    "_release_note": "A11: no slice departure process is described; cost is reported as a static $/h for a fixed slice count.",
+    "cost_model": {
+      "formula": "product",
+      "_source": "paper (Eq. 6: lambda_m * r_cpu_v * r_mem_v * x_vm)",
+      "_alternatives": [
+        "sum"
+      ],
+      "_note": "'sum' = lambda_m*(r_cpu+r_mem); provided ONLY for ablation, not used in the reproduction."
+    },
+    "sla": {
+      "violation_definition": "per_slice",
+      "_source": "assumption",
+      "_note": "A12: violations% = 100 * (#slices with any active SLA constraint violated) / (#slices placed across all trials).",
+      "latency_sampling": "stochastic",
+      "_latency_note": "Inter-cloud latencies are sampled from their normal distributions at SLA-evaluation time. ILP uses the distribution MEAN in its constraint, then is evaluated on the same sampled realization as every other algorithm."
+    },
+    "timing": {
+      "measure": "per_scenario_wall_clock",
+      "device": "cpu",
+      "warmup_runs": 1,
+      "_source": "assumption",
+      "_note": "A15"
+    },
+    "seeds": {
+      "base_seed": 42,
+      "data_seed": 1234,
+      "train_seed": 7,
+      "eval_seed": 2024,
+      "_source": "assumption",
+      "_note": "A29: paper gives no seeds."
+    },
+    "state": {
+      "max_queue_length": 15,
+      "normalize": true,
+      "include_current_vnf": false,
+      "queue_includes_in_progress": true,
+      "_queue_note": "A31",
+      "t_z_mode": "full",
+      "_t_z_note": "A32: 'full' = literal Eq.(7) reading (sum over all v in V). 'remaining' subtracts placed VNFs."
+    },
+    "demand_source": {
+      "mode": "oai_default",
+      "_alternatives": [
+        "lookup_table"
+      ],
+      "_note": "oai_default = paper baseline (uniform demands from vnfs.json). lookup_table = use module2_vnf_resources.csv. Switch to lookup_table for the improved paper."
+    },
+    "demand_sampling": {
+      "method": "random",
+      "_alternatives": [
+        "mean",
+        "p95"
+      ],
+      "_note": "When mode=lookup_table: random = sample one row per request, mean = average per (slice,users), p95 = 95th percentile."
+    },
+    "environment": {
+      "agent_scope": null,
+      "_agent_scope_source": "assumption",
+      "_agent_scope_note": "A34: null = shared mode (all 3 agents in one env on mixed scenarios, per Fig. 6). Set to 'eMBB'/'URLLC'/'mMTC' for isolated single-type training.",
+      "sla_latency_mode": "sampled",
+      "_sla_mode_note": "'sampled' draws D_link ~ N(mu,sigma^2) at SLA evaluation; 'expected' uses the mean.",
+      "max_steps_per_episode": 2000,
+      "_max_steps_source": "assumption",
+      "_max_steps_note": "Safety cap. 15 slices x 7 VNFs x 5 retries = 525 worst case."
+    }
+  },
+  "reward": {
+    "_meta": {
+      "paper": "SlicePilot Eqs. (9)-(12) and Section V-A 'Training and RL Configurations'."
+    },
+    "r1_constraint_violation": {
+      "delta1": -100.0,
+      "_source": "paper",
+      "_formula": "r1 = delta1 if a_t violates the Eq.(2)/(3) capacity constraints, else 0"
+    },
+    "r2_cost_efficiency": {
+      "delta2": {
+        "edge": 1.0,
+        "distributed": 2.0,
+        "central": 4.0
+      },
+      "_source": "paper (delta2 = [1, 2, 4])",
+      "_ordering_source": "assumption",
+      "_ordering_note": "A27: entries unlabelled in the paper. [edge, distributed, central] inferred because r2 must reward cost-efficiency and central is cheapest.",
+      "award_on_violation": true,
+      "_award_source": "assumption",
+      "_award_note": "A30: Eqs.(10) and (12) are unconditional, so r2 is awarded even when r1 fires. Set false for ablation.",
+      "_formula": "r2 = delta2 . I(a_t)"
+    },
+    "r3_sla": {
+      "delta3": {
+        "eMBB": 15.0,
+        "URLLC": 20.0,
+        "mMTC": 10.0
+      },
+      "_source": "paper",
+      "_formula": "r3 = delta3 at the terminal VNF of a slice if all ACTIVE SLA constraints hold, else 0"
+    },
+    "total": {
+      "_formula": "R_t = r1 + r2 + r3",
+      "_source": "paper (Eq. 12)"
+    },
+    "invalid_action_handling": {
+      "mode": "penalize_and_stay",
+      "max_retries": 5,
+      "release_on_reject": true,
+      "_source": "assumption",
+      "_note": "A20/A33: the VNF is not placed and the state is unchanged; after max_retries consecutive invalid actions the slice is rejected and its already-allocated VNFs are released."
+    }
+  },
+  "rl": {
+    "_meta": {
+      "paper": "SlicePilot Section III-C (Eqs. 13-19) and Section V-A 'Training and RL Configurations'."
+    },
+    "shared": {
+      "algorithm": "double_dqn",
+      "_algorithm_source": "paper",
+      "batch_size": 32,
+      "_batch_source": "paper (B = 32)",
+      "replay_buffer_size": 20000,
+      "_buffer_source": "paper (I = 20,000)",
+      "num_episodes": 50000,
+      "_episodes_source": "paper (E = 50,000)",
+      "target_sync_interval": 1000,
+      "_sync_source": "paper (C = 1000)",
+      "gamma": 0.01,
+      "_gamma_source": "paper (gamma = 0.01 for all agents)",
+      "activation": "relu",
+      "_act_source": "paper",
+      "num_hidden_layers": 3,
+      "_layers_source": "paper",
+      "loss": "mse",
+      "_loss_source": "paper (Eq. 14)",
+      "exploration": {
+        "schedule": "exponential",
+        "decay_constant": 25000,
+        "_decay_source": "paper (lambda_eps = 25,000)",
+        "epsilon_start": 1.0,
+        "_start_source": "assumption",
+        "epsilon_end": 0.01,
+        "_end_source": "assumption",
+        "unit": "global_env_step",
+        "_unit_source": "assumption",
+        "_note": "A8: eps(t) = eps_end + (eps_start - eps_end) * exp(-t / decay_constant)"
+      },
+      "optimizer": "adam",
+      "_optimizer_source": "assumption",
+      "_optimizer_note": "A9: Eq.(16) literally describes plain gradient descent. 'sgd' is selectable. Adam is the default because alpha=0.05 with SGD on DQN targets is unstable.",
+      "grad_clip_norm": 10.0,
+      "_clip_source": "assumption",
+      "learn_every_steps": 1,
+      "_learn_source": "assumption",
+      "min_buffer_before_learning": 200,
+      "_minbuf_source": "assumption",
+      "device": "auto"
+    },
+    "agents": {
+      "eMBB": {
+        "hidden_size": 128,
+        "learning_rate": 0.05,
+        "_source": "paper"
+      },
+      "URLLC": {
+        "hidden_size": 128,
+        "learning_rate": 0.01,
+        "_source": "paper"
+      },
+      "mMTC": {
+        "hidden_size": 256,
+        "learning_rate": 0.005,
+        "_source": "paper"
+      }
+    },
+    "monolithic": {
+      "hidden_size": 128,
+      "num_hidden_layers": 3,
+      "learning_rate": 0.05,
+      "gamma": 0.01,
+      "activation": "relu",
+      "_source": "paper (Section V-B, baseline 6)",
+      "state_definition": "union_over_types_plus_type_onehot",
+      "_state_source": "assumption",
+      "_state_note": "A17: Eq.(7) is defined per slice type. For the single agent we use [C_hat(6), Q per type(3), T per type(6), L padded(15), slice-type one-hot(3)]."
+    },
+    "checkpointing": {
+      "save_every_episodes": 400,
+      "keep_best_on": "eval_mean_reward"
+    },
+    "training": {
+      "train_scenario_sizes": [
+        5,
+        10,
+        15
+      ],
+      "_sizes_source": "assumption",
+      "_sizes_note": "A41: paper does not specify training scenario sizes; uniform sampling over the three evaluation sizes.",
+      "size_sampling": "uniform",
+      "eval_every_episodes": 100,
+      "eval_scenarios_per_size": 1,
+      "_eval_source": "assumption",
+      "_eval_note": "A43: fixed validation set generated once with eval_seed.",
+      "next_state_mode": "immediate",
+      "_next_state_source": "assumption",
+      "_next_state_note": "A42: s' = immediate post-step observation from the acting agent's perspective.",
+      "print_every_episodes": 100000
+    }
+  },
+  "_config_dir": "/Users/Niyati/slicepilot/configs"
+}

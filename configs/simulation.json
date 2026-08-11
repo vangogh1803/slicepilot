@@ -1,0 +1,92 @@
+{
+  "_meta": {"paper": "SlicePilot Section V-C 'Experimental Results'."},
+
+  "scenarios": [
+    {"name": "load_25pct", "num_slices": 5,  "_source": "paper"},
+    {"name": "load_50pct", "num_slices": 10, "_source": "paper"},
+    {"name": "load_75pct", "num_slices": 15, "_source": "paper"}
+  ],
+
+  "num_trials": 200,
+  "_num_trials_source": "assumption",
+  "_num_trials_note": "A13: paper says 'each scenario is executed multiple times' but gives no count. 200 chosen so the SLA-violation metric can resolve 0.1% granularity.",
+
+  "slice_type_sampling": {
+    "distribution": "multinomial",
+    "probabilities": {"URLLC": 0.2, "eMBB": 0.3, "mMTC": 0.5},
+    "_source": "paper"
+  },
+
+  "arrival_process": {
+    "mode": "sequential",
+    "inter_arrival_time_s": 1.0,
+    "_source": "assumption",
+    "_note": "A28: paper only says sub-problems are solved 'based on slice request arrival times, i.e., the first slice request is processed first'. Timestamps are cosmetic; only the ORDER matters."
+  },
+
+  "release_resources": false,
+  "_release_source": "assumption",
+  "_release_note": "A11: no slice departure process is described; cost is reported as a static $/h for a fixed slice count.",
+
+  "cost_model": {
+    "formula": "product",
+    "_source": "paper (Eq. 6: lambda_m * r_cpu_v * r_mem_v * x_vm)",
+    "_alternatives": ["sum"],
+    "_note": "'sum' = lambda_m*(r_cpu+r_mem); provided ONLY for ablation, not used in the reproduction."
+  },
+
+  "sla": {
+    "violation_definition": "per_slice",
+    "_source": "assumption",
+    "_note": "A12: violations% = 100 * (#slices with any active SLA constraint violated) / (#slices placed across all trials).",
+    "latency_sampling": "stochastic",
+    "_latency_note": "Inter-cloud latencies are sampled from their normal distributions at SLA-evaluation time. ILP uses the distribution MEAN in its constraint, then is evaluated on the same sampled realization as every other algorithm."
+  },
+
+  "timing": {
+    "measure": "per_scenario_wall_clock",
+    "device": "cpu",
+    "warmup_runs": 1,
+    "_source": "assumption",
+    "_note": "A15"
+  },
+
+  "seeds": {
+    "base_seed": 42,
+    "data_seed": 1234,
+    "train_seed": 7,
+    "eval_seed": 2024,
+    "_source": "assumption",
+    "_note": "A29: paper gives no seeds."
+  },
+
+    "state": {
+    "max_queue_length": 15,
+    "normalize": true,
+    "include_current_vnf": false,
+    "queue_includes_in_progress": true,
+    "_queue_note": "A31",
+    "t_z_mode": "full",
+    "_t_z_note": "A32: 'full' = literal Eq.(7) reading (sum over all v in V). 'remaining' subtracts placed VNFs."
+  },
+  "demand_source": {
+    "mode": "oai_default",
+    "_alternatives": ["lookup_table"],
+    "_note": "oai_default = paper baseline (uniform demands from vnfs.json). lookup_table = use module2_vnf_resources.csv. Switch to lookup_table for the improved paper."
+},
+"demand_sampling": {
+    "method": "random",
+    "_alternatives": ["mean", "p95"],
+    "_note": "When mode=lookup_table: random = sample one row per request, mean = average per (slice,users), p95 = 95th percentile."
+},
+  "environment": {
+    "agent_scope": null,
+    "_agent_scope_source": "assumption",
+    "_agent_scope_note": "A34: null = shared mode (all 3 agents in one env on mixed scenarios, per Fig. 6). Set to 'eMBB'/'URLLC'/'mMTC' for isolated single-type training.",
+    "sla_latency_mode": "sampled",
+    "_sla_mode_note": "'sampled' draws D_link ~ N(mu,sigma^2) at SLA evaluation; 'expected' uses the mean.",
+    "max_steps_per_episode": 2000,
+    "_max_steps_source": "assumption",
+    "_max_steps_note": "Safety cap. 15 slices x 7 VNFs x 5 retries = 525 worst case."
+  }
+}

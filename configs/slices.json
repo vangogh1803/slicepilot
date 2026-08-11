@@ -1,0 +1,72 @@
+{
+  "_meta": {
+    "paper": "SlicePilot Section V-A 'Slice Configurations' + Section V-C (multinomial sampling) + Section III-A / Fig. 4 (Module 1).",
+    "module1_note": "The 'traffic_profile' blocks are the MODULE 1 (UPTCB) parameters. The paper reports NO numeric values for these quantities (Fig. 4 is a time-series plot only). All values are SYNTHETIC and chosen to lie inside the Fig. 4 axis ranges."
+  },
+
+  "slice_types": [
+    {
+      "id": "eMBB",
+      "latency_budget_ms": 20.0, "_latency_source": "paper (D_eMBB < 20 ms)",
+      "arrival_probability": 0.3, "_prob_source": "paper",
+      "vnfs": ["NRF", "UUA", "AMF", "SMF", "UPF", "CU", "DU"], "_vnfs_source": "paper",
+      "active_constraints": {"user_plane_latency_eq4": true, "consolidation_eq5": false},
+      "_constraints_source": "assumption",
+      "_constraints_note": "A5",
+      "example_service_types": ["video_streaming", "social_media", "video_conferencing"],
+      "_service_source": "paper (Section IV application list)",
+      "traffic_profile": {
+        "avg_packet_size_bytes": 1200,
+        "packet_rate_pps": 200.0,
+        "avg_inter_arrival_s": 0.005,
+        "_source": "assumption",
+        "_note": "A21: Fig. 4 eMBB packet-rate axis 0-500 pps (bursty), IAT axis 0-2.5 s. Near-MTU packets for video streaming. avg_inter_arrival_s == 1/packet_rate_pps (enforced by validator)."
+      }
+    },
+    {
+      "id": "URLLC",
+      "latency_budget_ms": 10.0, "_latency_source": "paper (D_URLLC < 10 ms)",
+      "arrival_probability": 0.2, "_prob_source": "paper",
+      "vnfs": ["NRF", "UUA", "AMF", "SMF", "UPF", "CU", "DU"], "_vnfs_source": "paper",
+      "active_constraints": {"user_plane_latency_eq4": true, "consolidation_eq5": false},
+      "_constraints_source": "assumption",
+      "_constraints_note": "A5",
+      "example_service_types": ["online_gaming", "voip", "web_browsing", "ar_vr"],
+      "_service_source": "paper (Section IV application list)",
+      "traffic_profile": {
+        "avg_packet_size_bytes": 150,
+        "packet_rate_pps": 40.0,
+        "avg_inter_arrival_s": 0.025,
+        "_source": "assumption",
+        "_note": "A21: CROSS-VALIDATED against Fig. 4 - the URLLC rate trace sits in 20-80 pps and the IAT trace hovers at ~0.02-0.03 s; 1/40 = 0.025 s reproduces both simultaneously. Paper: 'smaller payloads and shorter inter-arrival times'."
+      }
+    },
+    {
+      "id": "mMTC",
+      "latency_budget_ms": 50.0, "_latency_source": "paper (D_mMTC < 50 ms)",
+      "arrival_probability": 0.5, "_prob_source": "paper",
+      "vnfs": ["NRF", "UUA", "AMF", "SMF", "UPF", "CU", "DU"], "_vnfs_source": "paper",
+      "active_constraints": {"user_plane_latency_eq4": false, "consolidation_eq5": true},
+      "_constraints_source": "assumption",
+      "_constraints_note": "A5: paper says consolidation is 'particularly beneficial for slices that generate high volumes of signaling traffic' -> mMTC (massive IoT). CHANGE HERE if a different mapping is desired.",
+      "example_service_types": ["iot_sensor"],
+      "_service_source": "paper (Section IV: 'mMTC focused on IoT traffic')",
+      "traffic_profile": {
+        "avg_packet_size_bytes": 100,
+        "packet_rate_pps": 5.0,
+        "avg_inter_arrival_s": 0.200,
+        "_source": "assumption",
+        "_note": "A21: Paper: 'infrequent transmissions, small payload sizes, and low sustained load'. Fig. 4 mMTC IAT axis extends to 7 s while the rate trace is near zero except for rare spikes -> low mean rate."
+      }
+    }
+  ],
+
+  "module1_schema": {
+    "columns": ["Slice", "Avg Packet Size", "Packet Rate", "Avg Inter-arrival"],
+    "units": {"Avg Packet Size": "bytes", "Packet Rate": "packets/s", "Avg Inter-arrival": "s"},
+    "aggregation": "per slice type; uplink and downlink COMBINED; all applications COMBINED",
+    "_aggregation_note": "A21/A5-flag: Fig. 4 separates UL/DL and the paper lists many applications per slice. This schema aggregates both away, as requested.",
+    "consistency_rule": "avg_inter_arrival_s == 1 / packet_rate_pps",
+    "consistency_tolerance": 0.05
+  }
+}

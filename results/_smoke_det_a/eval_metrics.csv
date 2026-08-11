@@ -1,0 +1,4 @@
+episode,scenario_size,eval_idx,return,total_cost,slices_placed,slices_rejected,sla_violations,sla_violation_pct,invalid_actions,steps,elapsed_s
+60,5,0,200.0,0.036208,5,0,0,0.0,0,35,0.016962041991064325
+60,10,1,420.0,0.07241599999999998,10,0,0,0.0,0,70,0.03292249998776242
+60,15,2,-939.0,0.08689919999999998,12,3,0,0.0,15,99,0.051971917011542246

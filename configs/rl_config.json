@@ -1,0 +1,66 @@
+{
+  "_meta": {"paper": "SlicePilot Section III-C (Eqs. 13-19) and Section V-A 'Training and RL Configurations'."},
+
+  "shared": {
+    "algorithm": "double_dqn",   "_algorithm_source": "paper",
+    "batch_size": 32,            "_batch_source": "paper (B = 32)",
+    "replay_buffer_size": 20000, "_buffer_source": "paper (I = 20,000)",
+    "num_episodes": 50000,       "_episodes_source": "paper (E = 50,000)",
+    "target_sync_interval": 1000,"_sync_source": "paper (C = 1000)",
+    "gamma": 0.01,               "_gamma_source": "paper (gamma = 0.01 for all agents)",
+    "activation": "relu",        "_act_source": "paper",
+    "num_hidden_layers": 3,      "_layers_source": "paper",
+    "loss": "mse",               "_loss_source": "paper (Eq. 14)",
+
+    "exploration": {
+      "schedule": "exponential",
+      "decay_constant": 25000, "_decay_source": "paper (lambda_eps = 25,000)",
+      "epsilon_start": 1.0,    "_start_source": "assumption",
+      "epsilon_end": 0.01,     "_end_source": "assumption",
+      "unit": "global_env_step", "_unit_source": "assumption",
+      "_note": "A8: eps(t) = eps_end + (eps_start - eps_end) * exp(-t / decay_constant)"
+    },
+
+    "optimizer": "adam",
+    "_optimizer_source": "assumption",
+    "_optimizer_note": "A9: Eq.(16) literally describes plain gradient descent. 'sgd' is selectable. Adam is the default because alpha=0.05 with SGD on DQN targets is unstable.",
+    "grad_clip_norm": 10.0,        "_clip_source": "assumption",
+    "learn_every_steps": 1,        "_learn_source": "assumption",
+    "min_buffer_before_learning": 1000, "_minbuf_source": "assumption",
+    "device": "auto"
+  },
+
+  "agents": {
+    "eMBB":  {"hidden_size": 128, "learning_rate": 0.05,  "_source": "paper"},
+    "URLLC": {"hidden_size": 128, "learning_rate": 0.01,  "_source": "paper"},
+    "mMTC":  {"hidden_size": 256, "learning_rate": 0.005, "_source": "paper"}
+  },
+
+  "monolithic": {
+    "hidden_size": 128, "num_hidden_layers": 3,
+    "learning_rate": 0.05, "gamma": 0.01, "activation": "relu",
+    "_source": "paper (Section V-B, baseline 6)",
+    "state_definition": "union_over_types_plus_type_onehot",
+    "_state_source": "assumption",
+    "_state_note": "A17: Eq.(7) is defined per slice type. For the single agent we use [C_hat(6), Q per type(3), T per type(6), L padded(15), slice-type one-hot(3)]."
+  },
+
+  "checkpointing": {"save_every_episodes": 5000, "keep_best_on": "eval_mean_reward"},
+      "training": {
+    "train_scenario_sizes": [5, 10, 15],
+    "_sizes_source": "assumption",
+    "_sizes_note": "A41: paper does not specify training scenario sizes; uniform sampling over the three evaluation sizes.",
+    "size_sampling": "uniform",
+
+    "eval_every_episodes": 1000,
+    "eval_scenarios_per_size": 3,
+    "_eval_source": "assumption",
+    "_eval_note": "A43: fixed validation set generated once with eval_seed.",
+
+    "next_state_mode": "immediate",
+    "_next_state_source": "assumption",
+    "_next_state_note": "A42: s' = immediate post-step observation from the acting agent's perspective.",
+
+    "print_every_episodes": 1000
+  }
+}
