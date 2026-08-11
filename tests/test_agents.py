@@ -53,8 +53,16 @@ def test_buffer_fifo_and_sample(cfg):
 def test_greedy_is_argmax(cfg):
     a = DQNAgent("eMBB", cfg, 24, 3, seed=10)
     state = np.random.rand(24).astype(np.float32)
+
     with torch.no_grad():
-        q = a.q_online(torch.as_tensor(state).unsqueeze(0))
+        state_tensor = torch.as_tensor(
+            state,
+            dtype=torch.float32,
+            device=a.device,
+        ).unsqueeze(0)
+
+        q = a.q_online(state_tensor)
+
     assert a.select_action(state, explore=False) == int(q.argmax().item())
 
 
